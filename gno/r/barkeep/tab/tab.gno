@@ -86,7 +86,17 @@ var (
 	// Running totals shown on the home page.
 	gnotRouted int64
 	payments   int
+
+	// Every ledger line across all tabs, in order, for the activity feeds.
+	activity avl.Tree // padded sequence -> activityRef
+	lastSeq  int
 )
+
+// activityRef points at one ledger entry on one tab.
+type activityRef struct {
+	Tab   int
+	Entry int
+}
 
 func pad(n int) string {
 	s := strconv.Itoa(n)
@@ -197,6 +207,8 @@ func (t *Tab) append(e *Entry) int {
 	e.At = time.Now()
 	e.Height = runtime.ChainHeight()
 	t.ledger.Set(pad(e.N), e)
+	lastSeq++
+	activity.Set(pad(lastSeq), activityRef{t.ID, e.N})
 	return e.N
 }
 

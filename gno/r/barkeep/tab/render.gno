@@ -8,7 +8,6 @@ import (
 	"chain/runtime/unsafe"
 
 	"gno.land/p/barkeep/settle"
-	"gno.land/p/nt/avl/v0"
 	"gno.land/p/nt/markdown/sanitize/v0"
 	"gno.land/p/nt/ufmt/v0"
 )
@@ -76,10 +75,13 @@ func renderHome() string {
 	b.WriteString("  <gno-input name=\"nickname\" placeholder=\"Your nickname on this tab (optional)\" />\n")
 	b.WriteString("</gno-form>\n\n")
 
-	b.WriteString("## Find your tabs\n\n")
+	b.WriteString("## Your tabs\n\n")
+	b.WriteString("Paste your address to see what you owe, what you're owed and what to do next, across all your tabs.\n\n")
 	b.WriteString("<gno-form path=\"find\">\n")
 	b.WriteString("  <gno-input name=\"addr\" placeholder=\"Your address (g1...)\" />\n")
 	b.WriteString("</gno-form>\n\n")
+
+	writeFeed(&b)
 
 	if tabs.Size() > 0 {
 		b.WriteString("## Latest tabs\n\n")
@@ -262,28 +264,6 @@ func evenSplit(e *Entry) bool {
 }
 
 // --- one person --------------------------------------------------------------
-
-func renderUser(addr string) string {
-	a := address(addr)
-	if !a.IsValid() {
-		return "# Find your tabs\n\nThat doesn't look like a gno.land address. [Back](" + webPath + ")\n"
-	}
-	var b strings.Builder
-	b.WriteString("# Tabs for " + shortAddr(a) + "\n\n")
-	ids, _ := byMember.Get(a.String()).(*avl.Tree)
-	if ids == nil || ids.Size() == 0 {
-		b.WriteString("Not on any tabs yet. [Open one](" + webPath + ").\n")
-		return b.String()
-	}
-	b.WriteString("| Tab | Currency | Your balance |\n|---|---|---:|\n")
-	ids.ReverseIterate("", "", func(k string, _ any) bool {
-		t := tabs.Get(k).(*Tab)
-		b.WriteString(ufmt.Sprintf("| [%s](%s:%d) | %s | %s |\n",
-			sanitize.InlineText(t.Name), webPath, t.ID, t.Currency, t.signed(t.netOf(a))))
-		return false
-	})
-	return b.String()
-}
 
 // --- small helpers -----------------------------------------------------------
 

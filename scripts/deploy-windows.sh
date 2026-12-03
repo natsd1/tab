@@ -23,7 +23,7 @@ if ! gnokey list | grep -qE "^[0-9]+\. $KEY "; then
 	echo
 fi
 
-bash scripts/deploy.sh "$KEY" 2>&1 | tee -a deploy.log
+REALM="${2:-${REALM:-tab}}" bash scripts/deploy.sh "$KEY" 2>&1 | tee -a deploy.log
 echo "exit: ${PIPESTATUS[0]}" | tee -a deploy.log
 echo
 read -rp "Press Enter to close this window"

@@ -10,7 +10,8 @@ from the page and the coins go straight to whoever is owed.
 *That diagram is the realm's own `Render` output: an SVG drawn on chain,
 shown inline by gnoweb. No frontend, no indexer.*
 
-- **Live on testnet (Onyx):** <https://onyx.testnets.gno.land/r/g1kc0qceav30jht5d3ue7nmadxehlw7jvvrtprf0/tab>
+- **Live on testnet (Onyx):** <https://onyx.testnets.gno.land/r/g1kc0qceav30jht5d3ue7nmadxehlw7jvvrtprf0/tab/v2>
+  (v1, without the dashboard, stays at [`.../tab`](https://onyx.testnets.gno.land/r/g1kc0qceav30jht5d3ue7nmadxehlw7jvvrtprf0/tab))
 - **Settle package:** <https://onyx.testnets.gno.land/p/g1kc0qceav30jht5d3ue7nmadxehlw7jvvrtprf0/settle>
 - **Demo video:** *(link)*
 
@@ -33,6 +34,8 @@ small Gno files you can read in one sitting.
 | **Open a tab** | In GNOT, or any 3-letter currency (USD, EUR, NGN, JPY…). Add friends by address and give yourself a nickname. |
 | **Log a bill** | `42.50`, split between everyone, or `ana:2, ben` for uneven shares. Splits are exact to the smallest unit: 10.00 three ways is 3.34 / 3.33 / 3.33, never 3.33 × 3 with a cent lost. |
 | **See who owes what** | Per-person balances, the settle-up diagram, and a ledger with every line ever logged. |
+| **Your dashboard** | Paste your address and get one page for all your tabs: what you owe and are owed per currency, your next steps (with *pay now* and *confirm* links ready), and your recent activity. |
+| **Watch it happen** | The home page shows the latest bills and payments across every tab. |
 | **Settle up in GNOT** | Each suggested payment has a *pay now* link that opens the call page with the amount pre-filled. The realm forwards the coins in the same transaction. |
 | **Settle up off chain** | For a EUR tab, pay however you like. The person who *received* the money confirms it with `GotPaid`. |
 | **Fix mistakes** | Void a bill you logged, or a payment you confirmed. Voided lines stay visible, struck through. |
@@ -93,7 +96,7 @@ From a clone of [gnolang/gno](https://github.com/gnolang/gno), run `make install
 
 ```sh
 cd gno
-gno test ./...                                    # 16 tests
+gno test ./...                                    # 17 tests
 gnodev -paths gno.land/r/barkeep/tab,gno.land/p/barkeep/settle
 ```
 
@@ -119,6 +122,10 @@ On Windows, run `scripts/deploy-windows.sh` with Git Bash in a normal console
 window: it puts the Gno tools on PATH, offers to recover your key if gnokey
 doesn't have it yet, and keeps the window open at the end.
 
+Published packages can't be replaced, so a new version of the realm goes to a
+new path: `REALM=tab/v2 ./scripts/deploy.sh mykey`. The script skips `settle`
+if it's already on chain.
+
 It targets the Onyx testnet (`onyx-1`) by default. A deploy locks roughly
 7 GNOT of storage deposit, so get at least 10 from <https://faucet.gno.land>.
 
@@ -129,7 +136,8 @@ gno/p/barkeep/settle/   settle-up maths: Plan, Split, amounts (pure package)
 gno/r/barkeep/tab/
   tab.gno               state, balances, split parsing, payment checks
   public.gno            the transactions: OpenTab, AddExpense, Pay, GotPaid, Void, ...
-  render.gno            gnoweb pages: home, tab, ledger pages, "my tabs"
+  render.gno            gnoweb pages: home, tab, ledger pages
+  dashboard.gno         your-tabs dashboard and activity feeds
   svg.gno               the table diagram
   tab_test.gno          flows, payment guards, render escaping
 scripts/                local seed data, deploy

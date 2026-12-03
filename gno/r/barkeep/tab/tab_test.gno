@@ -9,6 +9,7 @@ import (
 
 	"gno.land/p/nt/testutils/v0"
 	"gno.land/p/nt/uassert/v0"
+	"gno.land/p/nt/ufmt/v0"
 )
 
 var (
@@ -191,6 +192,39 @@ func TestInputValidation(cur realm, t *testing.T) {
 	uassert.AbortsWithMessage(t, cur, "you're not on this tab", func() { AddExpense(cross(cur), id, "a", "1", "") })
 }
 
+func TestDashboard(cur realm, t *testing.T) {
+	// Tests share realm state, so this one uses people no other test touches.
+	kim := testutils.TestAddress("kim")
+	lou := testutils.TestAddress("lou")
+	mo := testutils.TestAddress("mo")
+
+	testing.SetRealm(testing.NewUserRealm(lou))
+	gnotTab := OpenTab(cross(cur), "Pizza", "", kim.String(), "lou")
+	AddExpense(cross(cur), gnotTab, "Two large", "28", "") // kim owes lou 14 GNOT
+
+	testing.SetRealm(testing.NewUserRealm(kim))
+	SetNickname(cross(cur), gnotTab, "kim")
+	eurTab := OpenTab(cross(cur), "Flat", "EUR", lou.String(), "kim")
+	AddExpense(cross(cur), eurTab, "Internet", "30", "") // lou owes kim 15 EUR
+
+	out := Render("u/" + kim.String())
+	uassert.True(t, strings.Contains(out, "| GNOT | **14** | — |"), out)
+	uassert.True(t, strings.Contains(out, "| EUR | — | **15.00** |"), out)
+	// GNOT debts get a pay link, EUR credits get a confirm link.
+	uassert.True(t, strings.Contains(out, "- Pay **lou** 14 GNOT on [Pizza]"), out)
+	uassert.True(t, strings.Contains(out, ufmt.Sprintf("func=Pay&tabID=%d&to=%s&.send=14000000ugnot", gnotTab, lou.String())), out)
+	uassert.True(t, strings.Contains(out, "owes you 15.00 EUR on [Flat]"), out)
+	uassert.True(t, strings.Contains(out, "func=GotPaid&tabID="+strconv.Itoa(eurTab)), out)
+	uassert.True(t, strings.Contains(out, "## Recent activity"), out)
+	uassert.True(t, strings.Contains(out, "**kim** paid 30.00 EUR for *Internet*"), out)
+
+	// Someone with nothing outstanding gets a clean slate.
+	testing.SetRealm(testing.NewUserRealm(mo))
+	id := OpenTab(cross(cur), "Solo", "", "", "mo")
+	AddExpense(cross(cur), id, "Coffee", "2", "")
+	uassert.True(t, strings.Contains(Render("u/"+mo.String()), "Nothing to do. You're square on every tab."), "square")
+}
+
 func TestRender(cur realm, t *testing.T) {
 	id := friday(cur, t)
 	testing.SetRealm(testing.NewUserRealm(ana))
@@ -209,6 +243,9 @@ func TestRender(cur realm, t *testing.T) {
 
 	uassert.True(t, strings.Contains(Render("u/"+ana.String()), "[Friday]"), "user page lists the tab")
 	uassert.True(t, strings.Contains(Render("find?addr="+ana.String()), "[Friday]"), "lookup form works")
+	uassert.True(t, strings.Contains(Render(""), "## Latest activity"), "home has the feed")
+	uassert.True(t, strings.Contains(Render(""), "**ben** paid 12 GNOT for *Chips*"), Render(""))
+	uassert.False(t, strings.Contains(Render(""), "[click me](https://evil.example)"), "feed memo must be escaped")
 	uassert.True(t, strings.Contains(Render("999"), "# Not found"), "unknown tab")
 	uassert.True(t, strings.Contains(Render("u/<script>"), "doesn't look like"), "bad address")
 }
