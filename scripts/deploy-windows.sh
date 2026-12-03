@@ -3,23 +3,29 @@
 # and keep the window open so you can read the result. Output (never your
 # password, which gnokey doesn't echo) is also saved to deploy.log.
 #
-#   "C:\Program Files\Git\bin\bash.exe" scripts/deploy-windows.sh [key]
+#   "C:\Program Files\Git\bin\bash.exe" scripts/deploy-windows.sh [key] [realm]
+#   "C:\Program Files\Git\bin\bash.exe" scripts/deploy-windows.sh mykey tab/v3
+#
+# Keys live in .gnokeys/ next to the project (git-ignored) rather than gnokey's
+# shared default store, which kept losing them on this setup. Set KEYHOME to
+# use another key store.
 cd "$(dirname "$0")/.."
 export PATH="$HOME/go/bin:$PATH"
+export KEYHOME=${KEYHOME:-$PWD/.gnokeys}
 KEY=${1:-mykey}
 {
 	echo "== $(date) =="
-	echo "keys:"; gnokey list
+	echo "keys:"; gnokey list -home "$KEYHOME"
 } >deploy.log 2>&1
 
-if ! gnokey list | grep -qE "^[0-9]+\. $KEY "; then
-	echo "There's no key called '$KEY' on this PC yet."
-	echo "Recover it now: type a password twice, then your 24 words."
-	echo "Nothing you type here is shown or saved to the log."
+if ! gnokey list -home "$KEYHOME" | grep -qE "^[0-9]+\. $KEY "; then
+	echo "There's no key called '$KEY' in $KEYHOME yet."
+	echo "Recover it now: your 24 words first (they DO show on screen),"
+	echo "then a password twice (that one doesn't). Neither goes into the log."
 	echo
-	gnokey add "$KEY" -recover
+	gnokey add "$KEY" -recover -home "$KEYHOME"
 	echo "keys after recover:" >>deploy.log
-	gnokey list >>deploy.log 2>&1
+	gnokey list -home "$KEYHOME" >>deploy.log 2>&1
 	echo
 fi
 
