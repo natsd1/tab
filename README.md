@@ -10,7 +10,8 @@ from the page and the coins go straight to whoever is owed.
 *That diagram is the realm's own `Render` output: an SVG drawn on chain,
 shown inline by gnoweb. No frontend, no indexer.*
 
-- **Live on testnet:** `https://onyx.testnets.gno.land/r/<addr>/tab` *(fill in after deploy)*
+- **Live on testnet (Onyx):** <https://onyx.testnets.gno.land/r/g1kc0qceav30jht5d3ue7nmadxehlw7jvvrtprf0/tab>
+- **Settle package:** <https://onyx.testnets.gno.land/p/g1kc0qceav30jht5d3ue7nmadxehlw7jvvrtprf0/settle>
 - **Demo video:** *(link)*
 
 ## Why
@@ -113,6 +114,10 @@ each, settle first:
 ```sh
 ./scripts/deploy.sh mykey     # mykey = a key in `gnokey list`, funded from the faucet
 ```
+
+On Windows, run `scripts/deploy-windows.sh` with Git Bash in a normal console
+window: it puts the Gno tools on PATH, offers to recover your key if gnokey
+doesn't have it yet, and keeps the window open at the end.
 
 It targets the Onyx testnet (`onyx-1`) by default. A deploy locks roughly
 7 GNOT of storage deposit, so get at least 10 from <https://faucet.gno.land>.
